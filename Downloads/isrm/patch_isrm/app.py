@@ -47,18 +47,19 @@ def login():
         password = request.form["password"].strip()
 
         conn = get_db_connection()
-        cursor = conn.cursor(dictionary=True)
+        cursor = conn.cursor(dictionary=True, buffered=True)
         cursor.execute("SELECT * FROM users WHERE username=%s", (username,))
         user = cursor.fetchone()
         cursor.close()
         conn.close()
 
-        if user and bcrypt.checkpw(password.encode("utf-8"), user["password"].encode("utf-8")):
-            session["username"] = user["username"]
-            session["role"] = user["role"]
-            return redirect("/dashboard")
-        else:
-            return "Invalid credentials"
+        if user:
+            stored_hash = user["password"]
+            if stored_hash and bcrypt.checkpw(password.encode("utf-8"), stored_hash.encode("utf-8")):
+                session["username"] = user["username"]
+                session["role"] = user["role"]
+                return redirect("/dashboard")
+        return "Invalid credentials"
 
     return render_template("login.html")
 
@@ -66,9 +67,9 @@ def login():
 @app.route("/register", methods=["GET", "POST"])
 def register():
     if request.method == "POST":
-        username = request.form["username"]
-        password = request.form["password"]
-        role = request.form["role"]
+        username = request.form["username"].strip()
+        password = request.form["password"].strip()
+        role = request.form["role"].strip()
 
         hashed_pw = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
 
@@ -92,7 +93,7 @@ def dashboard():
         return redirect("/login")
 
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor(dictionary=True, buffered=True)
     cursor.execute("SELECT * FROM students")
     students = cursor.fetchall()
     cursor.close()
@@ -110,7 +111,7 @@ def admin_panel():
         return "Access denied", 403
 
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor(dictionary=True, buffered=True)
     cursor.execute("SELECT username, role FROM users")
     users = cursor.fetchall()
 
@@ -153,9 +154,12 @@ def upload():
         </form>
     '''
 
-# --- Add Student ---
+# --- Add Student (Admin Only) ---
 @app.route("/student/add", methods=["GET", "POST"])
 def add_student():
+    if session.get("role") != "admin":
+        return "Access denied", 403
+
     if request.method == "POST":
         name = request.form["name"]
         grade = request.form["grade"]
@@ -177,11 +181,14 @@ def add_student():
         </form>
     '''
 
-# --- API ---
+# --- API (Admins Only) ---
 @app.route("/api/students")
 def api_students():
+    if session.get("role") != "admin":
+        return {"error": "Access denied"}, 403
+
     conn = get_db_connection()
-    cursor = conn.cursor(dictionary=True)
+    cursor = conn.cursor(dictionary=True, buffered=True)
     cursor.execute("SELECT * FROM students")
     students = cursor.fetchall()
     cursor.close()
@@ -193,6 +200,8 @@ def api_students():
 def logout():
     session.clear()
     return redirect("/login")
+
+# uday is changed
 
 # --- Run ---
 if __name__ == "__main__":

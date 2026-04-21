@@ -1,14 +1,14 @@
 import requests
 
 url = "http://localhost:5000/login"   # use localhost (important)
-username = "arvind"
+username = "uday"
 
 passwords = [
     "ranjan",
     "123",
     "456",
     "SELECT * FROM users;",
-    "1234",
+    
     "12347",
     "1234",""
     "9693"
