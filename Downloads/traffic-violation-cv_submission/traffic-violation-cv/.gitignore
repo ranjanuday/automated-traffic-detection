@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+
+# Env / secrets
+.env
+*.key
+
+# ML weights (large, auto-downloaded)
+*.pt
+*.pth
+*.onnx
+~/.EasyOCR/
+
+# Generated data / PII (plate numbers can be PII -> keep out of git)
+data/uploads/*
+data/annotated/*
+data/*.db
+data/*.log
+data/ground_truth.json
+!data/uploads/.gitkeep
+!data/annotated/.gitkeep
+
+# OS
+.DS_Store
+
+# Office temp/lock files
+~\$*
+*.tmp
